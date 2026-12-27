@@ -1,0 +1,15 @@
+{
+  "name": "okappari",
+  "version": "1.0.0",
+  "description": "岸釣りシミュレーションゲーム",
+  "scripts": {
+    "test": "node test/unit.js",
+    "build": "node build.mjs",
+    "balance": "node test/balance.js 6"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  },
+  "type": "module"
+}

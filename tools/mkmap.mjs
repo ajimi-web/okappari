@@ -1,0 +1,9 @@
+// 事前に: npm i --no-save world-atlas topojson-client
+// Natural Earth（パブリックドメイン）の海岸線から日本地図のSVGパスを作る
+import fs from 'fs'; import { feature } from 'topojson-client';
+const w = JSON.parse(fs.readFileSync('node_modules/world-atlas/countries-10m.json')); const j = feature(w, w.objects.countries).features.find((f) => f.properties.name === 'Japan');
+const area = (r) => Math.abs(r.reduce((s, p, i) => { const q = r[(i + 1) % r.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2);
+const dp = (p, e) => { if (p.length < 3) return p; let m = 0, k = 0; const [a, b] = [p[0], p[p.length - 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-9; for (let i = 1; i < p.length - 1; i++) { const d = L < 1e-6 ? Math.hypot(p[i][0] - a[0], p[i][1] - a[1]) : Math.abs((b[0] - a[0]) * (a[1] - p[i][1]) - (a[0] - p[i][0]) * (b[1] - a[1])) / L; if (d > m) { m = d; k = i; } } return m > e ? [...dp(p.slice(0, k + 1), e).slice(0, -1), ...dp(p.slice(k), e)] : [a, b]; };
+const P = (lo, la) => [(lo - 128.4) * 40 * 0.81, (45.8 - la) * 40], main = [], oki = [];
+for (const poly of j.geometry.coordinates) { const r = poly[0]; const [lo, la] = r[0]; if (la > 30 && lo < 146.2) { if (area(r) < 0.004) continue; const h = r.length >> 1; const s = [...dp(r.slice(0, h + 1), 0.012).slice(0, -1), ...dp(r.slice(h), 0.012)].map((p) => P(...p)); main.push('M' + s.map((q) => q.map((v) => v.toFixed(1)).join(' ')).join('L') + 'Z'); } else if (la > 26 && la < 27.2 && lo < 128.6 && lo > 127.5) { const s = r.map(([a, b]) => [(a - 127.45) * 130 * 0.9, (27 - b) * 130]); oki.push('M' + s.map((q) => q.map((v) => v.toFixed(1)).join(' ')).join('L') + 'Z'); } }
+fs.writeFileSync('src/japan.js', `// Natural Earth 1:10m（パブリックドメイン）より生成\nexport const JP = '${main.join('')}';\nexport const OKI = '${oki.join('')}';\nexport const proj = (lo, la) => [(lo - 128.4) * 32.4, (45.8 - la) * 40];\nexport const projO = (lo, la) => [(lo - 127.45) * 117, (27 - la) * 130];\n`);
